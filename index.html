@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学二年级学生成绩分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #7c3aed;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .dark-mode {
+            --bg-primary: #1e293b;
+            --bg-secondary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #475569;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--card-shadow);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .score-inputs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .score-input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .score-input-group label {
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .score-input-group input {
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .calculated-scores {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 10px;
+            color: white;
+        }
+
+        .calculated-scores .score-item {
+            text-align: center;
+        }
+
+        .calculated-scores .score-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .calculated-scores .score-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .data-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-card .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: var(--bg-primary);
+            font-weight: 600;
+            color: var(--text-secondary);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: var(--bg-primary);
+        }
+
+        .rank-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: white; }
+        .rank-2 { background: linear-gradient(135deg, #94a3b8, #64748b); color: white; }
+        .rank-3 { background: linear-gradient(135deg, #d97706, #b45309); color: white; }
+        .rank-default { background: var(--bg-primary); color: var(--text-secondary); }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 10px;
+        }
+
+        .class-selector {
+            margin-bottom: 15px;
+        }
+
+        .class-selector select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success {
+            background: var(--success-color);
+        }
+
+        .notification.error {
+            background: var(--danger-color);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .records-list {
+            max-height: 350px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .record-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-item:hover {
+            background: var(--bg-primary);
+        }
+
+        .record-info {
+            flex: 1;
+        }
+
+        .record-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .record-details {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .record-delete {
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .record-delete:hover {
+            background: #dc2626;
+        }
+
+        .summary-section {
+            margin-top: 25px;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 20px 0 15px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .score-distribution {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .distribution-item {
+            text-align: center;
+        }
+
+        .distribution-bar {
+            width: 50px;
+            background: linear-gradient(180deg, var(--primary-color), var(--secondary-color));
+            border-radius: 8px 8px 0 0;
+            margin: 0 auto 10px;
+            transition: height 0.5s ease;
+        }
+
+        .distribution-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .distribution-count {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                    <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+                大学二年级学生成绩分析系统
+            </h1>
+            <div class="header-controls">
+                <button class="theme-toggle" onclick="toggleTheme()">
+                    <span id="themeIcon">🌙</span>
+                    <span id="themeText">深色模式</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">学生总数</div>
+                <div class="stat-value" id="totalStudents">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">班级数量</div>
+                <div class="stat-value" id="totalClasses">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">全校平均分</div>
+                <div class="stat-value" id="overallAverage">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">最高总分</div>
+                <div class="stat-value" id="highestScore">0</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                        成绩录入
+                    </div>
+                    <form id="scoreForm">
+                        <div class="form-group">
+                            <label>学生姓名</label>
+                            <input type="text" id="studentName" placeholder="请输入学生姓名" required>
+                        </div>
+                        <div class="form-group">
+                            <label>班级</label>
+                            <select id="classSelect" required>
+                                <option value="">请选择班级</option>
+                                <option value="计算机2班">计算机2班</option>
+                                <option value="软件工程2班">软件工程2班</option>
+                                <option value="电子信息2班">电子信息2班</option>
+                                <option value="机械2班">机械2班</option>
+                                <option value="自动化2班">自动化2班</option>
+                                <option value="土木工程2班">土木工程2班</option>
+                                <option value="化学2班">化学2班</option>
+                                <option value="生物2班">生物2班</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>学科成绩（每科满分100分）</label>
+                            <div class="score-inputs">
+                                <div class="score-input-group">
+                                    <label>高等数学</label>
+                                    <input type="number" id="chinese" min="0" max="100" placeholder="0-100" required>
+                                </div>
+                                <div class="score-input-group">
+                                    <label>大学英语</label>
+                                    <input type="number" id="math" min="0" max="100" placeholder="0-100" required>
+                                </div>
+                                <div class="score-input-group">
+                                    <label>专业课</label>
+                                    <input type="number" id="english" min="0" max="100" placeholder="0-100" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="calculated-scores">
+                            <div class="score-item">
+                                <div class="score-label">总分</div>
+                                <div class="score-value" id="totalScore">0</div>
+                            </div>
+                            <div class="score-item">
+                                <div class="score-label">平均分</div>
+                                <div class="score-value" id="avgScore">0</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <button type="submit" class="btn btn-primary">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                                添加成绩
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="data-controls">
+                        <button class="btn btn-success" onclick="addSampleData()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            示例数据
+                        </button>
+                        <button class="btn btn-danger" onclick="clearAllData()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                            清空数据
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+                        </svg>
+                        数据管理
+                    </div>
+                    <div class="data-controls">
+                        <button class="btn btn-secondary" onclick="exportToCSV()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <path d="M7 10l5 5 5-5M12 15V3"/>
+                            </svg>
+                            导出 CSV
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportToExcel()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <path d="M14 2v6h6M8 13h2M8 17h2M14 13h2M14 17h2"/>
+                            </svg>
+                            导出 Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                        成绩记录列表
+                    </div>
+                    <div class="records-list" id="recordsList">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                                <path d="M13 2v7h7"/>
+                            </svg>
+                            <p>暂无成绩记录</p>
+                            <p style="font-size: 0.85rem; margin-top: 5px;">请添加学生成绩或点击"示例数据"按钮</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-section">
+                    <div class="section-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3v18h18"/>
+                            <path d="M18 17V9M13 17V5M8 17v-3"/>
+                        </svg>
+                        各班平均分排名
+                    </div>
+                    <div class="card">
+                        <div class="table-container">
+                            <table id="classRankingTable">
+                                <thead>
+                                    <tr>
+                                        <th>排名</th>
+                                        <th>班级</th>
+                                        <th>平均分</th>
+                                        <th>学生人数</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="classRankingBody">
+                                    <tr>
+                                        <td colspan="4" class="empty-state">暂无数据</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="section-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 20V10M18 20V4M6 20v-4"/>
+                        </svg>
+                        各科成绩统计
+                    </div>
+                    <div class="card">
+                        <div class="table-container">
+                            <table id="subjectStatsTable">
+                                <thead>
+                                    <tr>
+                                        <th>学科</th>
+                                        <th>最高分</th>
+                                        <th>最低分</th>
+                                        <th>平均分</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subjectStatsBody">
+                                    <tr>
+                                        <td colspan="4" class="empty-state">暂无数据</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="section-title">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                            <path d="M4 22h16"/>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                        </svg>
+                        全校总分前10名
+                    </div>
+                    <div class="card">
+                        <div class="table-container">
+                            <table id="topStudentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>排名</th>
+                                        <th>姓名</th>
+                                        <th>班级</th>
+                                        <th>总分</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="topStudentsBody">
+                                    <tr>
+                                        <td colspan="4" class="empty-state">暂无数据</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 30px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <path d="M3 9h18M9 21V9"/>
+            </svg>
+            可视化分析图表
+        </div>
+        <div class="charts-grid">
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 3v18h18"/>
+                        <path d="M18 17V9M13 17V5M8 17v-3"/>
+                    </svg>
+                    各班平均分对比
+                </div>
+                <div class="chart-container">
+                    <canvas id="classAvgChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                    班级各科平均分对比
+                </div>
+                <div class="class-selector">
+                    <select id="classSelectForChart" onchange="updateSubjectChart()">
+                        <option value="">请选择班级</option>
+                    </select>
+                </div>
+                <div class="chart-container">
+                    <canvas id="subjectAvgChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                    全校成绩分布
+                </div>
+                <div class="chart-container">
+                    <canvas id="scoreDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                        <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                    </svg>
+                    成绩分数段统计
+                </div>
+                <div class="score-distribution" id="scoreDistribution">
+                    <div class="distribution-item">
+                        <div class="distribution-bar" id="bar0-59" style="height: 20px;"></div>
+                        <div class="distribution-count" id="count0-59">0</div>
+                        <div class="distribution-label">0-59</div>
+                    </div>
+                    <div class="distribution-item">
+                        <div class="distribution-bar" id="bar60-69" style="height: 20px;"></div>
+                        <div class="distribution-count" id="count60-69">0</div>
+                        <div class="distribution-label">60-69</div>
+                    </div>
+                    <div class="distribution-item">
+                        <div class="distribution-bar" id="bar70-79" style="height: 20px;"></div>
+                        <div class="distribution-count" id="count70-79">0</div>
+                        <div class="distribution-label">70-79</div>
+                    </div>
+                    <div class="distribution-item">
+                        <div class="distribution-bar" id="bar80-89" style="height: 20px;"></div>
+                        <div class="distribution-count" id="count80-89">0</div>
+                        <div class="distribution-label">80-89</div>
+                    </div>
+                    <div class="distribution-item">
+                        <div class="distribution-bar" id="bar90-100" style="height: 20px;"></div>
+                        <div class="distribution-count" id="count90-100">0</div>
+                        <div class="distribution-label">90-100</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scores = [];
+        let classAvgChart = null;
+        let subjectAvgChart = null;
+        let scoreDistributionChart = null;
+
+        const classNames = ['计算机2班', '软件工程2班', '电子信息2班', '机械2班', '自动化2班',
+                           '土木工程2班', '化学2班', '生物2班'];
+
+        const sampleNames = ['张伟', '李娜', '王芳', '刘洋', '陈明', '杨丽', '赵强', '黄敏', '周杰', '吴婷',
+                            '徐浩', '孙燕', '马超', '朱琳', '胡鹏', '林杰', '何静', '高峰', '陶磊', '谢华'];
+
+        function init() {
+            loadFromStorage();
+            setupEventListeners();
+            updateUI();
+            initCharts();
+        }
+
+        function setupEventListeners() {
+            document.getElementById('scoreForm').addEventListener('submit', handleFormSubmit);
+
+            ['chinese', 'math', 'english'].forEach(id => {
+                document.getElementById(id).addEventListener('input', calculateScores);
+            });
+
+            const classSelect = document.getElementById('classSelect');
+            classSelect.addEventListener('change', () => {
+                updateClassSelectorForChart();
+            });
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('studentName').value.trim();
+            const className = document.getElementById('classSelect').value;
+            const chinese = parseInt(document.getElementById('chinese').value) || 0;
+            const math = parseInt(document.getElementById('math').value) || 0;
+            const english = parseInt(document.getElementById('english').value) || 0;
+
+            if (!name || !className) {
+                showNotification('请填写完整信息', 'error');
+                return;
+            }
+
+            const newScore = {
+                id: Date.now(),
+                name,
+                class: className,
+                chinese,
+                math,
+                english,
+                total: chinese + math + english,
+                average: ((chinese + math + english) / 3).toFixed(1)
+            };
+
+            scores.push(newScore);
+            saveToStorage();
+            updateUI();
+
+            document.getElementById('scoreForm').reset();
+            document.getElementById('totalScore').textContent = '0';
+            document.getElementById('avgScore').textContent = '0';
+
+            showNotification('成绩添加成功！', 'success');
+        }
+
+        function calculateScores() {
+            const chinese = parseInt(document.getElementById('chinese').value) || 0;
+            const math = parseInt(document.getElementById('math').value) || 0;
+            const english = parseInt(document.getElementById('english').value) || 0;
+
+            const total = chinese + math + english;
+            const average = (total / 3).toFixed(1);
+
+            document.getElementById('totalScore').textContent = total;
+            document.getElementById('avgScore').textContent = average;
+        }
+
+        function addSampleData() {
+            const sampleData = [];
+            const usedNames = new Set();
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 5; j++) {
+                    let name;
+                    do {
+                        name = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+                    } while (usedNames.has(name + classNames[i]));
+                    usedNames.add(name + classNames[i]);
+
+                    sampleData.push({
+                        id: Date.now() + Math.random(),
+                        name,
+                        class: classNames[i],
+                        chinese: Math.floor(Math.random() * 40) + 60,
+                        math: Math.floor(Math.random() * 40) + 60,
+                        english: Math.floor(Math.random() * 40) + 60
+                    });
+                }
+            }
+
+            sampleData.forEach(s => {
+                s.total = s.chinese + s.math + s.english;
+                s.average = (s.total / 3).toFixed(1);
+            });
+
+            scores = sampleData;
+            saveToStorage();
+            updateUI();
+            showNotification('已添加3个班、每班5名学生的示例数据！', 'success');
+        }
+
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复。')) {
+                scores = [];
+                saveToStorage();
+                updateUI();
+                showNotification('所有数据已清空', 'success');
+            }
+        }
+
+        function deleteRecord(id) {
+            scores = scores.filter(s => s.id !== id);
+            saveToStorage();
+            updateUI();
+            showNotification('记录已删除', 'success');
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('collegeStudentScores', JSON.stringify(scores));
+        }
+
+        function loadFromStorage() {
+            const stored = localStorage.getItem('collegeStudentScores');
+            if (stored) {
+                scores = JSON.parse(stored);
+            }
+        }
+
+        function updateUI() {
+            updateStats();
+            updateRecordsList();
+            updateClassRanking();
+            updateSubjectStats();
+            updateTopStudents();
+            updateCharts();
+            updateClassSelectorForChart();
+        }
+
+        function updateStats() {
+            const totalStudents = scores.length;
+            const classes = [...new Set(scores.map(s => s.class))];
+            const totalClasses = classes.length;
+
+            let overallAverage = 0;
+            let highestScore = 0;
+
+            if (scores.length > 0) {
+                const totalSum = scores.reduce((sum, s) => sum + s.total, 0);
+                overallAverage = (totalSum / scores.length).toFixed(1);
+                highestScore = Math.max(...scores.map(s => s.total));
+            }
+
+            document.getElementById('totalStudents').textContent = totalStudents;
+            document.getElementById('totalClasses').textContent = totalClasses;
+            document.getElementById('overallAverage').textContent = overallAverage;
+            document.getElementById('highestScore').textContent = highestScore;
+        }
+
+        function updateRecordsList() {
+            const container = document.getElementById('recordsList');
+
+            if (scores.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                            <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                            <path d="M13 2v7h7"/>
+                        </svg>
+                        <p>暂无成绩记录</p>
+                        <p style="font-size: 0.85rem; margin-top: 5px;">请添加学生成绩或点击"示例数据"按钮</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedScores = [...scores].sort((a, b) => b.total - a.total);
+
+            container.innerHTML = sortedScores.map(s => `
+                <div class="record-item">
+                    <div class="record-info">
+                        <div class="record-name">${s.name} - ${s.class}</div>
+                        <div class="record-details">
+                            高等数学: ${s.chinese} | 大学英语: ${s.math} | 专业课: ${s.english} |
+                            总分: <strong>${s.total}</strong> | 平均: ${s.average}
+                        </div>
+                    </div>
+                    <button class="record-delete" onclick="deleteRecord(${s.id})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function updateClassRanking() {
+            const tbody = document.getElementById('classRankingBody');
+
+            if (scores.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">暂无数据</td></tr>';
+                return;
+            }
+
+            const classStats = {};
+            scores.forEach(s => {
+                if (!classStats[s.class]) {
+                    classStats[s.class] = { total: 0, count: 0 };
+                }
+                classStats[s.class].total += s.total;
+                classStats[s.class].count++;
+            });
+
+            const classRanking = Object.entries(classStats)
+                .map(([className, stats]) => ({
+                    class: className,
+                    average: (stats.total / stats.count).toFixed(1),
+                    count: stats.count
+                }))
+                .sort((a, b) => parseFloat(b.average) - parseFloat(a.average));
+
+            tbody.innerHTML = classRanking.map((item, index) => {
+                const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
+                return `
+                    <tr>
+                        <td><span class="rank-badge ${rankClass}">${index + 1}</span></td>
+                        <td>${item.class}</td>
+                        <td>${item.average}</td>
+                        <td>${item.count}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateSubjectStats() {
+            const tbody = document.getElementById('subjectStatsBody');
+
+            if (scores.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">暂无数据</td></tr>';
+                return;
+            }
+
+            const subjects = [
+                { name: '高等数学', key: 'chinese' },
+                { name: '大学英语', key: 'math' },
+                { name: '专业课', key: 'english' }
+            ];
+
+            tbody.innerHTML = subjects.map(subject => {
+                const scores_array = scores.map(s => s[subject.key]);
+                const max = Math.max(...scores_array);
+                const min = Math.min(...scores_array);
+                const avg = (scores_array.reduce((a, b) => a + b, 0) / scores_array.length).toFixed(1);
+
+                return `
+                    <tr>
+                        <td>${subject.name}</td>
+                        <td>${max}</td>
+                        <td>${min}</td>
+                        <td>${avg}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateTopStudents() {
+            const tbody = document.getElementById('topStudentsBody');
+
+            if (scores.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">暂无数据</td></tr>';
+                return;
+            }
+
+            const top10 = [...scores]
+                .sort((a, b) => b.total - a.total)
+                .slice(0, 10);
+
+            tbody.innerHTML = top10.map((s, index) => {
+                const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
+                return `
+                    <tr>
+                        <td><span class="rank-badge ${rankClass}">${index + 1}</span></td>
+                        <td>${s.name}</td>
+                        <td>${s.class}</td>
+                        <td>${s.total}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function initCharts() {
+            const chartDefaults = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: getComputedStyle(document.body).getPropertyValue('--text-primary')
+                        }
+                    }
+                }
+            };
+
+            const ctx1 = document.getElementById('classAvgChart').getContext('2d');
+            classAvgChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '平均分',
+                        data: [],
+                        backgroundColor: [
+                            'rgba(79, 70, 229, 0.7)',
+                            'rgba(124, 58, 237, 0.7)',
+                            'rgba(16, 185, 129, 0.7)',
+                            'rgba(245, 158, 11, 0.7)',
+                            'rgba(239, 68, 68, 0.7)'
+                        ],
+                        borderWidth: 2,
+                        borderColor: [
+                            'rgb(79, 70, 229)',
+                            'rgb(124, 58, 237)',
+                            'rgb(16, 185, 129)',
+                            'rgb(245, 158, 11)',
+                            'rgb(239, 68, 68)'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    ...chartDefaults,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary')
+                            },
+                            grid: {
+                                color: getComputedStyle(document.body).getPropertyValue('--border-color')
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary')
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('subjectAvgChart').getContext('2d');
+            subjectAvgChart = new Chart(ctx2, {
+                type: 'radar',
+                data: {
+                    labels: ['高等数学', '大学英语', '专业课'],
+                    datasets: [{
+                        label: '班级平均分',
+                        data: [0, 0, 0],
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: 'rgb(79, 70, 229)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgb(79, 70, 229)'
+                    }]
+                },
+                options: {
+                    ...chartDefaults,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary')
+                            },
+                            grid: {
+                                color: getComputedStyle(document.body).getPropertyValue('--border-color')
+                            },
+                            pointLabels: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-primary')
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctx3 = document.getElementById('scoreDistributionChart').getContext('2d');
+            scoreDistributionChart = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: ['0-59', '60-69', '70-79', '80-89', '90-100'],
+                    datasets: [{
+                        label: '人数',
+                        data: [0, 0, 0, 0, 0],
+                        borderColor: 'rgb(79, 70, 229)',
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    ...chartDefaults,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary'),
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: getComputedStyle(document.body).getPropertyValue('--border-color')
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: getComputedStyle(document.body).getPropertyValue('--text-secondary')
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            if (scores.length === 0) {
+                if (classAvgChart) {
+                    classAvgChart.data.labels = [];
+                    classAvgChart.data.datasets[0].data = [];
+                    classAvgChart.update();
+                }
+                if (scoreDistributionChart) {
+                    scoreDistributionChart.data.datasets[0].data = [0, 0, 0, 0, 0];
+                    scoreDistributionChart.update();
+                }
+                updateScoreDistributionBars([0, 0, 0, 0, 0]);
+                return;
+            }
+
+            const classStats = {};
+            scores.forEach(s => {
+                if (!classStats[s.class]) {
+                    classStats[s.class] = { total: 0, count: 0 };
+                }
+                classStats[s.class].total += s.total;
+                classStats[s.class].count++;
+            });
+
+            const classRanking = Object.entries(classStats)
+                .map(([className, stats]) => ({
+                    class: className,
+                    average: (stats.total / stats.count)
+                }))
+                .sort((a, b) => b.average - a.average);
+
+            const colors = [
+                'rgba(79, 70, 229, 0.7)',
+                'rgba(124, 58, 237, 0.7)',
+                'rgba(16, 185, 129, 0.7)',
+                'rgba(245, 158, 11, 0.7)',
+                'rgba(239, 68, 68, 0.7)',
+                'rgba(14, 165, 233, 0.7)',
+                'rgba(236, 72, 153, 0.7)',
+                'rgba(34, 197, 94, 0.7)'
+            ];
+
+            if (classAvgChart) {
+                classAvgChart.data.labels = classRanking.map(c => c.class);
+                classAvgChart.data.datasets[0].data = classRanking.map(c => c.average.toFixed(1));
+                classAvgChart.data.datasets[0].backgroundColor = classRanking.map((_, i) => colors[i % colors.length]);
+                classAvgChart.data.datasets[0].borderColor = classRanking.map((_, i) => colors[i % colors.length].replace('0.7', '1'));
+                classAvgChart.update();
+            }
+
+            const distribution = [0, 0, 0, 0, 0];
+            scores.forEach(s => {
+                const avg = (s.chinese + s.math + s.english) / 3;
+                if (avg < 60) distribution[0]++;
+                else if (avg < 70) distribution[1]++;
+                else if (avg < 80) distribution[2]++;
+                else if (avg < 90) distribution[3]++;
+                else distribution[4]++;
+            });
+
+            if (scoreDistributionChart) {
+                scoreDistributionChart.data.datasets[0].data = distribution;
+                scoreDistributionChart.update();
+            }
+
+            updateScoreDistributionBars(distribution);
+        }
+
+        function updateScoreDistributionBars(distribution) {
+            const maxCount = Math.max(...distribution, 1);
+
+            ['0-59', '60-69', '70-79', '80-89', '90-100'].forEach((range, i) => {
+                const bar = document.getElementById(`bar${range}`);
+                const count = document.getElementById(`count${range}`);
+                if (bar && count) {
+                    const height = Math.max(20, (distribution[i] / maxCount) * 150);
+                    bar.style.height = `${height}px`;
+                    count.textContent = distribution[i];
+                }
+            });
+        }
+
+        function updateClassSelectorForChart() {
+            const usedClasses = [...new Set(scores.map(s => s.class))];
+            const select = document.getElementById('classSelectForChart');
+
+            select.innerHTML = '<option value="">请选择班级</option>' +
+                usedClasses.map(c => `<option value="${c}">${c}</option>`).join('');
+
+            if (usedClasses.length > 0 && !select.value) {
+                select.value = usedClasses[0];
+                updateSubjectChart();
+            }
+        }
+
+        function updateSubjectChart() {
+            const selectedClass = document.getElementById('classSelectForChart').value;
+
+            if (!selectedClass || scores.length === 0) {
+                if (subjectAvgChart) {
+                    subjectAvgChart.data.datasets[0].data = [0, 0, 0];
+                    subjectAvgChart.update();
+                }
+                return;
+            }
+
+            const classScores = scores.filter(s => s.class === selectedClass);
+
+            if (classScores.length === 0) {
+                if (subjectAvgChart) {
+                    subjectAvgChart.data.datasets[0].data = [0, 0, 0];
+                    subjectAvgChart.update();
+                }
+                return;
+            }
+
+            const avgChinese = classScores.reduce((sum, s) => sum + s.chinese, 0) / classScores.length;
+            const avgMath = classScores.reduce((sum, s) => sum + s.math, 0) / classScores.length;
+            const avgEnglish = classScores.reduce((sum, s) => sum + s.english, 0) / classScores.length;
+
+            if (subjectAvgChart) {
+                subjectAvgChart.data.datasets[0].label = `${selectedClass} 平均分`;
+                subjectAvgChart.data.datasets[0].data = [avgChinese.toFixed(1), avgMath.toFixed(1), avgEnglish.toFixed(1)];
+                subjectAvgChart.update();
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('themeText').textContent = isDark ? '浅色模式' : '深色模式';
+
+            if (classAvgChart) {
+                classAvgChart.options.plugins.legend.labels.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-primary');
+                classAvgChart.options.scales.y.ticks.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-secondary');
+                classAvgChart.options.scales.y.grid.color =
+                    getComputedStyle(document.body).getPropertyValue('--border-color');
+                classAvgChart.options.scales.x.ticks.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-secondary');
+                classAvgChart.update();
+            }
+
+            if (subjectAvgChart) {
+                subjectAvgChart.options.scales.r.ticks.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-secondary');
+                subjectAvgChart.options.scales.r.grid.color =
+                    getComputedStyle(document.body).getPropertyValue('--border-color');
+                subjectAvgChart.options.scales.r.pointLabels.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-primary');
+                subjectAvgChart.update();
+            }
+
+            if (scoreDistributionChart) {
+                scoreDistributionChart.options.scales.y.ticks.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-secondary');
+                scoreDistributionChart.options.scales.y.grid.color =
+                    getComputedStyle(document.body).getPropertyValue('--border-color');
+                scoreDistributionChart.options.scales.x.ticks.color =
+                    getComputedStyle(document.body).getPropertyValue('--text-secondary');
+                scoreDistributionChart.update();
+            }
+        }
+
+        function exportToCSV() {
+            if (scores.length === 0) {
+                showNotification('没有数据可导出', 'error');
+                return;
+            }
+
+            const headers = ['姓名', '班级', '高等数学', '大学英语', '专业课', '总分', '平均分'];
+            const rows = scores.map(s => [
+                s.name,
+                s.class,
+                s.chinese,
+                s.math,
+                s.english,
+                s.total,
+                s.average
+            ]);
+
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${cell}"`).join(','))
+                .join('\n');
+
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `大二成绩数据_${new Date().toLocaleDateString()}.csv`;
+            link.click();
+
+            showNotification('CSV 导出成功！', 'success');
+        }
+
+        function exportToExcel() {
+            if (scores.length === 0) {
+                showNotification('没有数据可导出', 'error');
+                return;
+            }
+
+            const data = scores.map(s => ({
+                '姓名': s.name,
+                '班级': s.class,
+                '高等数学': s.chinese,
+                '大学英语': s.math,
+                '专业课': s.english,
+                '总分': s.total,
+                '平均分': parseFloat(s.average)
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '成绩数据');
+
+            const colWidths = [
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 8 },
+                { wch: 8 }
+            ];
+            ws['!cols'] = colWidths;
+
+            XLSX.writeFile(wb, `大二成绩数据_${new Date().toLocaleDateString()}.xlsx`);
+
+            showNotification('Excel 导出成功！', 'success');
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
